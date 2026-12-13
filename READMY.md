@@ -17,6 +17,10 @@
 * **Desktop Extension:** JavaScript (ES6+), Chrome Extensions API (`Manifest V3`, `declarativeNetRequest`), CSS3, `MutationObserver`.
 * **iOS Safari:** UserScript API, формат правил Apple Safari Content Blocker (JSON).
 
+Запрос к рекламному домену ─► declarativeNetRequest (rules.json) ─► Блок до загрузки
+Динамический баннер / оверлей ─► CSS + MutationObserver ─► Скрытие и автопропуск
+Аудио / видео вставка в плеере ─► muted + playbackRate 16x + перемотка в конец
+
 ## 🚀 Установка
 ### Chrome / Яндекс Браузер
 1. Склонируйте или скачайте репозиторий.
