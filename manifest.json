@@ -1,0 +1,31 @@
+{
+  "manifest_version": 3,
+  "name": "VK Music & Feed Ad Cleaner",
+  "version": "1.0.0",
+  "description": "Блокирует рекламные домены, игровые видеовставки и аудиорекламу между треками в VK.",
+  "permissions": ["declarativeNetRequest"],
+  "host_permissions": [
+    "*://*about:sanitized*",
+    "*://*.vk.ru/*",
+    "*://*.mail.ru/*",
+    "*://*.mradx.net/*",
+    "*://*about:sanitized*"
+  ],
+  "declarative_net_request": {
+    "rule_resources": [
+      {
+        "id": "vk_ad_rules",
+        "enabled": true,
+        "path": "rules.json"
+      }
+    ]
+  },
+  "content_scripts": [
+    {
+      "matches": ["*://*about:sanitized*", "*://*.vk.ru/*"],
+      "css": ["styles.css"],
+      "js": ["content.js"],
+      "run_at": "document_start"
+    }
+  ]
+}
