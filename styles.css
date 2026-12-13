@@ -1,0 +1,26 @@
+/* Боковые рекламные блоки и промо-виджеты */
+#ads_left,
+.ads_ad_box,
+.ads_ad_box_web,
+[data-ad-block],
+[data-testid="left_ads"],
+[data-testid="post_ad_label"],
+.wall_marked_as_ads,
+.feed_row:has(.wall_marked_as_ads),
+.feed_row:has([data-testid="post_ad_label"]) {
+  display: none !important;
+  height: 0 !important;
+  overflow: hidden !important;
+}
+
+/* Всплывающие рекламные оверлеи и видеоролики игр в плеере */
+.audio_ad_wrap,
+.audio_ad_container,
+.vkuiModalCard__in:has([class*="ad"]),
+[class*="AudioAd"],
+[class*="VideoAd"],
+[class*="ad_banner"] {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
