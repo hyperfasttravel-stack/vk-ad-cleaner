@@ -1,0 +1,58 @@
+{
+  "manifest_version": 3,
+  "name": "VK Music & Feed Ad Cleaner",
+  "version": "1.1.0",
+  "description": "Блокирует рекламу в VK и добавляет горячие клавиши для управления музыкой и громкостью.",
+  "permissions": ["declarativeNetRequest", "tabs"],
+  "host_permissions": [
+    "*://*.vk.com/*",
+    "*://*.vk.ru/*",
+    "*://*.mail.ru/*",
+    "*://*.mradx.net/*",
+    "*://*.my.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "commands": {
+    "prev-track": {
+      "suggested_key": { "default": "Alt+Shift+Left" },
+      "description": "Предыдущий трек в VK Music"
+    },
+    "next-track": {
+      "suggested_key": { "default": "Alt+Shift+Right" },
+      "description": "Следующий трек в VK Music"
+    },
+    "vol-up": {
+      "suggested_key": { "default": "Alt+Shift+Up" },
+      "description": "Громкость выше (+10%)"
+    },
+    "vol-down": {
+      "suggested_key": { "default": "Alt+Shift+Down" },
+      "description": "Громкость ниже (-10%)"
+    }
+  },
+  "declarative_net_request": {
+    "rule_resources": [
+      {
+        "id": "vk_ad_rules",
+        "enabled": true,
+        "path": "rules.json"
+      }
+    ]
+  },
+  "content_scripts": [
+    {
+      "matches": ["*://*.vk.com/*", "*://*.vk.ru/*"],
+      "css": ["styles.css"],
+      "js": ["content.js"],
+      "run_at": "document_start"
+    },
+    {
+      "matches": ["*://*.vk.com/*", "*://*.vk.ru/*"],
+      "js": ["audio_hook.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    }
+  ]
+}
