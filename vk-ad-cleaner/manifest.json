@@ -1,16 +1,37 @@
 {
   "manifest_version": 3,
   "name": "VK Music & Feed Ad Cleaner",
-  "version": "1.0.0",
-  "description": "Блокирует рекламные домены, игровые видеовставки и аудиорекламу между треками в VK.",
-  "permissions": ["declarativeNetRequest"],
+  "version": "1.1.0",
+  "description": "Блокирует рекламу в VK и добавляет горячие клавиши для управления музыкой и громкостью.",
+  "permissions": ["declarativeNetRequest", "tabs"],
   "host_permissions": [
-    "*://*.vkТОЧКАcom/*",
+    "*://*.vk.com/*",
     "*://*.vk.ru/*",
     "*://*.mail.ru/*",
     "*://*.mradx.net/*",
-    "*://*.myТОЧКАcom/*"
+    "*://*.my.com/*"
   ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "commands": {
+    "prev-track": {
+      "suggested_key": { "default": "Alt+Left" },
+      "description": "Предыдущий трек в VK Music"
+    },
+    "next-track": {
+      "suggested_key": { "default": "Alt+Right" },
+      "description": "Следующий трек в VK Music"
+    },
+    "vol-up": {
+      "suggested_key": { "default": "Alt+Up" },
+      "description": "Громкость выше (+10%)"
+    },
+    "vol-down": {
+      "suggested_key": { "default": "Alt+Down" },
+      "description": "Громкость ниже (-10%)"
+    }
+  },
   "declarative_net_request": {
     "rule_resources": [
       {
@@ -23,7 +44,7 @@
   "content_scripts": [
     {
       "matches": [
-        "*://*.vkТОЧКАcom/*",
+        "*://*.vk.com/*",
         "*://*.vk.ru/*"
       ],
       "css": ["styles.css"],
