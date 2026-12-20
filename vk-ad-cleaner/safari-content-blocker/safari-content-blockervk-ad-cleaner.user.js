@@ -128,26 +128,43 @@
     };
   }
 
-  // После переключения — убедиться, что звук пошёл
-  function ensurePlaying(attempt = 0) {
-    if (attempt > 8) return;
+  // После переключения — убедиться, что звук пошёл (до 20 попыток, ~16 сек)
+  function clickPlayFallback() {
+    const candidates = [
+      'button[aria-label*="Play" i]',
+      'button[aria-label*="Воспроизвести" i]',
+      '[class*="audio_player"] button[class*="play" i]',
+      '[class*="audio-player"] button[class*="play" i]',
+      '[data-testid*="play" i]',
+      '.audio_row__play_btn'
+    ];
+    for (const sel of candidates) {
+      const btn = document.querySelector(sel);
+      if (btn && !btn.disabled) { btn.click(); return true; }
+    }
+    return false;
+  }
+
+  function ensurePlaying(attempt = 0, triedFallback = false) {
+    if (attempt > 20) return;
     const media = document.querySelector('audio, video');
     if (media && media.currentSrc) {
-      if (media.paused) {
-        media.play().catch(() => {});
-      }
+      if (media.paused) media.play().catch(() => {});
       if (media.readyState < 2 || media.paused) {
-        retryTimer = setTimeout(() => ensurePlaying(attempt + 1), 800);
+        retryTimer = setTimeout(() => ensurePlaying(attempt + 1, triedFallback), 800);
       }
+    } else if (!triedFallback) {
+      // Медиа нет — один раз пробуем кликнуть Play в интерфейсе
+      const clicked = clickPlayFallback();
+      retryTimer = setTimeout(() => ensurePlaying(attempt + 1, clicked), 800);
     } else {
-      // Медиа нет — ждём, пока VK создаст его после клика
-      retryTimer = setTimeout(() => ensurePlaying(attempt + 1), 800);
+      retryTimer = setTimeout(() => ensurePlaying(attempt + 1, true), 800);
     }
   }
 
   function runPendingWhenOnline(attempt = 0) {
     if (!pendingAction) return;
-    if (attempt > 20) return;
+    if (attempt > 40) return; // ждём до ~40 сек
     checkRealOnline((ok) => {
       if (ok) {
         const act = pendingAction;
@@ -155,7 +172,6 @@
         showToast('Сеть вернулась. Переключаем…');
         setTimeout(() => {
           try { act(); } catch (err) {}
-          // Даём VK время создать медиа и пробуем запустить
           setTimeout(() => ensurePlaying(0), 1000);
         }, 400);
       } else {
@@ -163,10 +179,6 @@
       }
     });
   }
-
-  window.addEventListener('online', () => {
-    if (pendingAction) runPendingWhenOnline(0);
-  });
 
   new MutationObserver(clean).observe(document.documentElement, { childList: true, subtree: true });
   setInterval(clean, 350);
