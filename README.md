@@ -17,6 +17,21 @@
 * **Desktop Extension:** JavaScript (ES6+), Chrome Extensions API (`Manifest V3`, `declarativeNetRequest`), CSS3, `MutationObserver`.
 * **iOS Safari:** UserScript API, формат правил Apple Safari Content Blocker (JSON).
 
+## Changelog
+
+### [1.1.0] — 2026-12-20
+Добавлено автовосстановление воспроизведения после обрыва сети при переключении трека:
+- Блокировка клика Next/Prev при отсутствии сети, чтобы VK не ломал плеер.
+- Ожидание реальной доступности сети (HEAD-проверка) перед выполнением отложенного переключения.
+- Автоматический запуск воспроизведения (`ensurePlaying`) с повторами.
+- Фолбэк-клик по кнопке Play, если медиа-элемент не появился.
+- Перехват кнопок локскрина через `mediaSession.setActionHandler`.
+
+### [1.0.0] — 2026-12-01
+Первый публичный релиз:
+- Блокировка рекламы в VK Music (десктоп Chrome/Яндекс, iOS Safari).
+- Динамическая очистка DOM, пропуск аудио- и видеовставок.
+
 Запрос к рекламному домену ─► declarativeNetRequest (rules.json) ─► Блок до загрузки
 Динамический баннер / оверлей ─► CSS + MutationObserver ─► Скрытие и автопропуск
 Аудио / видео вставка в плеере ─► muted + playbackRate 16x + перемотка в конец
