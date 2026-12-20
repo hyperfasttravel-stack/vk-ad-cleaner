@@ -1,11 +1,8 @@
 // ==UserScript==
 // @name         VK Music & Feed Ad Cleaner
 // @namespace    vk-ad-cleaner
-// @version      1.6.0
-// @description  Блокировка рекламы + безопасное переключение треков при обрыве сети (ожидание сети + восстановление звука)
-// @match        *://*about:sanitized*
-// @match        *://*.vk.ru/*
-// @run-at       document-start
+// @version      1.1.0
+// @description  ...
 // ==/UserScript==
 
 (() => {
