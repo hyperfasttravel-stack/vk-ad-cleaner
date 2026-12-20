@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         VK Music & Feed Ad Cleaner
 // @namespace    vk-ad-cleaner
-// @version      1.0.0
-// @description  Скрывает рекламу и пропускает рекламные вставки в мобильном Safari
+// @version      1.6.0
+// @description  Блокировка рекламы + безопасное переключение треков при обрыве сети (ожидание сети + восстановление звука)
 // @match        *://*about:sanitized*
 // @match        *://*.vk.ru/*
 // @run-at       document-start
@@ -19,6 +19,12 @@
       visibility: hidden !important;
       pointer-events: none !important;
     }
+    #vk-offline-toast {
+      position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%);
+      background: rgba(0,0,0,0.85); color: #fff; padding: 10px 16px;
+      border-radius: 12px; font-size: 14px; z-index: 99999;
+      pointer-events: none;
+    }
   `;
   (document.head || document.documentElement).appendChild(style);
 
@@ -30,7 +36,6 @@
       const label = (btn.innerText || btn.getAttribute('aria-label') || '').trim();
       if (AD_TEXT_RE.test(label) && !btn.disabled) btn.click();
     });
-
     document.querySelectorAll('audio, video').forEach((media) => {
       const isAd = Boolean(media.closest('[class*="ad" i], [data-ad], .audio_ad_wrap')) ||
         /mradx|ad\.mail\.ru|target\.my\.com/i.test(media.currentSrc || '');
@@ -42,6 +47,126 @@
       }
     });
   }
+
+  // --- Безопасное переключение при офлайне ---
+  let pendingAction = null;
+  let toastEl = null;
+  let retryTimer = null;
+
+  function showToast(text) {
+    if (!toastEl) {
+      toastEl = document.createElement('div');
+      toastEl.id = 'vk-offline-toast';
+      document.body.appendChild(toastEl);
+    }
+    toastEl.textContent = text;
+    toastEl.style.display = 'block';
+    clearTimeout(toastEl._t);
+    toastEl._t = setTimeout(() => { toastEl.style.display = 'none'; }, 2500);
+  }
+
+  function isOnline() {
+    return navigator.onLine !== false;
+  }
+
+  // Проверка реальной доступности (лёгкий запрос)
+  function checkRealOnline(cb) {
+    if (!isOnline()) return cb(false);
+    fetch(location.origin + '/favicon.ico', { method: 'HEAD', cache: 'no-store' })
+      .then(() => cb(true))
+      .catch(() => cb(false));
+  }
+
+  const SWITCH_SELECTOR = [
+    'button[aria-label*="Next" i]',
+    'button[aria-label*="Следующий" i]',
+    'button[aria-label*="Previous" i]',
+    'button[aria-label*="Предыдущий" i]',
+    '[class*="next" i]',
+    '[class*="prev" i]',
+    '[class*="audio_row"]',
+    '[class*="audio-item"]'
+  ].join(',');
+
+  document.addEventListener('click', (e) => {
+    const target = e.target.closest(SWITCH_SELECTOR);
+    if (!target) return;
+    if (!isOnline()) {
+      e.stopPropagation();
+      e.preventDefault();
+      pendingAction = () => { try { target.click(); } catch (err) {} };
+      showToast('Нет сети. Переключение после восстановления');
+      return;
+    }
+    // Если сеть формально есть, но аудио не грузится — тоже отложим
+    const media = document.querySelector('audio, video');
+    if (media && media.readyState === 0 && media.error) {
+      e.stopPropagation();
+      e.preventDefault();
+      pendingAction = () => { try { target.click(); } catch (err) {} };
+      showToast('Сеть нестабильна. Повтор после восстановления');
+    }
+  }, true);
+
+  // Обёртка MediaSession (локскрин / Control Center)
+  if ('mediaSession' in navigator) {
+    const origSet = navigator.mediaSession.setActionHandler.bind(navigator.mediaSession);
+    const wrapped = {};
+    navigator.mediaSession.setActionHandler = (action, handler) => {
+      if (action === 'nexttrack' || action === 'previoustrack') {
+        wrapped[action] = handler;
+        return origSet(action, (details) => {
+          if (!isOnline()) {
+            pendingAction = () => { if (wrapped[action]) wrapped[action](details); };
+            showToast('Нет сети. Переключение после восстановления');
+            return;
+          }
+          if (handler) handler(details);
+        });
+      }
+      return origSet(action, handler);
+    };
+  }
+
+  // После переключения — убедиться, что звук пошёл
+  function ensurePlaying(attempt = 0) {
+    if (attempt > 8) return;
+    const media = document.querySelector('audio, video');
+    if (media && media.currentSrc) {
+      if (media.paused) {
+        media.play().catch(() => {});
+      }
+      if (media.readyState < 2 || media.paused) {
+        retryTimer = setTimeout(() => ensurePlaying(attempt + 1), 800);
+      }
+    } else {
+      // Медиа нет — ждём, пока VK создаст его после клика
+      retryTimer = setTimeout(() => ensurePlaying(attempt + 1), 800);
+    }
+  }
+
+  function runPendingWhenOnline(attempt = 0) {
+    if (!pendingAction) return;
+    if (attempt > 20) return;
+    checkRealOnline((ok) => {
+      if (ok) {
+        const act = pendingAction;
+        pendingAction = null;
+        showToast('Сеть вернулась. Переключаем…');
+        setTimeout(() => {
+          try { act(); } catch (err) {}
+          // Даём VK время создать медиа и пробуем запустить
+          setTimeout(() => ensurePlaying(0), 1000);
+        }, 400);
+      } else {
+        setTimeout(() => runPendingWhenOnline(attempt + 1), 1000);
+      }
+    });
+  }
+
+  window.addEventListener('online', () => {
+    if (pendingAction) runPendingWhenOnline(0);
+  });
 
   new MutationObserver(clean).observe(document.documentElement, { childList: true, subtree: true });
   setInterval(clean, 350);
