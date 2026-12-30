@@ -1,5 +1,36 @@
 # DECISIONS — VK Music & Feed Ad Cleaner
 
+## Фоновое воспроизведение на iOS 27
+
+### Проблема
+После обновления iOS (27.0–27.2) фоновое воспроизведение VK Music в Safari **перестало работать**: реклама блокировалась, но при сворачивании музыка останавливалась.
+
+### Что пробовал
+1. `navigator.audioSession.type = 'playback'` — не помогло.
+2. `canplay` → принудительный `play()` — не помогло.
+3. `visibilitychange` → `play()` — не помогло.
+4. «Адресный трюк» (набрать `m.vk.com` заново) — не помогло.
+
+### Что сработало
+**Маскировка сворачивания** (как в KeepBackPlay):
+- `Object.defineProperty(document, 'hidden', { get: () => false })`
+- `Object.defineProperty(document, 'visibilityState', { get: () => 'visible' })`
+- `document.addEventListener('visibilitychange', e => e.stopImmediatePropagation(), true)`
+- `window.addEventListener('blur', e => e.stopImmediatePropagation(), true)`
+- `window.addEventListener('pagehide', e => e.stopImmediatePropagation(), true)`
+
+VK перестаёт получать сигнал «вкладка скрыта» и **не ставит музыку на паузу**.
+
+### Почему это работает
+- VK использует `document.visibilitychange` / `document.hidden` для остановки воспроизведения при сворачивании.
+- Если сайт не получает событие — он **не ставит паузу**.
+- Это **обходит логику VK**, а не баг WebKit.
+
+### Итог
+- **Реклама** — блокируется (VK, YouTube, RuTube — частично).
+- **Фон** — работает (через маскировку `visibilitychange`).
+- **KeepBackPlay** — больше не нужен (его логика встроена в userscript).
+
 ## Что пробовал (RuTube)
 1. Блокировка по `.mp4` URL (`adriver.ru`, `pic.rtbcdn.ru/ssp/video/`, `weborama-tech.ru`, `runtime.strm.yandex.ru`).
 2. Блокировка по CDN-доменам (`||ad.mail.ru^`, `||r.mradx.net^`, `||top-fwz1.mail.ru^`, `||vk.com/ads`, `||youtube.com/api/stats/ads`).
