@@ -25,6 +25,21 @@
 
 ## Changelog
 
+## [1.2.0] — 2026-12-30
+
+### Added
+- Фоновое воспроизведение на iOS 27 (маскировка `visibilitychange`, `blur`, `pagehide`).
+- Media Session (`metadata`, `play/pause/next/prev`).
+- `canplay` → принудительный `play()` (iOS 27 bug 328988).
+- `visibilitychange` → `audioSession.type` (`ambient` → `playback`).
+
+### Fixed
+- Фон на iOS 27 (раньше отваливался при сворачивании).
+- Дубли `visibilitychange` и `canplay` (оставлен один).
+
+### Changed
+- Версия userscript: `1.1.0` → `1.2.0`.
+
 ### [1.1.0] — 2026-12-20
 Добавлено автовосстановление воспроизведения после обрыва сети при переключении трека:
 - Блокировка клика Next/Prev при отсутствии сети, чтобы VK не ломал плеер.
