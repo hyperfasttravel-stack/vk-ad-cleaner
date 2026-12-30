@@ -1,0 +1,18 @@
+[
+  {
+    "trigger": {
+      "url-filter": "^https?://([a-z0-9-]+\\.)?(ad\\.mail\\.ru|r\\.mradx\\.net|target\\.my\\.com|top-fwz1\\.mail\\.ru)/",
+      "load-type": ["third-party"]
+    },
+    "action": { "type": "block" }
+  },
+  {
+    "trigger": {
+      "url-filter": "^https?://([a-z0-9-]+\\.)?vk\\.(com|ru)/"
+    },
+    "action": {
+      "type": "css-display-none",
+      "selector": "#ads_left, .ads_ad_box, .ads_ad_box_web, [data-ad-block], [data-testid=\"left_ads\"], [data-testid=\"post_ad_label\"], .wall_marked_as_ads, .audio_ad_wrap, .audio_ad_container, [class*=\"AudioAd\"], [class*=\"VideoAd\"], [class*=\"ad_banner\"]"
+    }
+  }
+]
